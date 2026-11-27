@@ -1,0 +1,302 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Student Attendance Register</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: a school register. Sticky tab bar on top, one working panel below, tables as the main surface. */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --fg: #17202e; --muted: #5d6b80; --line: #dde3ec;
+  --accent: #1f4fd8; --accent-fg: #ffffff; --accent-soft: #e6edfd;
+  --present: #17803d; --present-soft: #e1f4e7; --absent: #c2310f; --absent-soft: #fde8e2;
+  --warn: #9a6200; --warn-soft: #fdf0d3;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1520; --surface: #172030; --fg: #e8edf5; --muted: #9aa8bd; --line: #2a3649;
+    --accent: #6f93ff; --accent-fg: #0b1220; --accent-soft: #1f2d52;
+    --present: #4cc57a; --present-soft: #14301f; --absent: #ff8a6b; --absent-soft: #3a1c15;
+    --warn: #f0b84a; --warn-soft: #36290e; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1520; --surface: #172030; --fg: #e8edf5; --muted: #9aa8bd; --line: #2a3649;
+  --accent: #6f93ff; --accent-fg: #0b1220; --accent-soft: #1f2d52;
+  --present: #4cc57a; --present-soft: #14301f; --absent: #ff8a6b; --absent-soft: #3a1c15;
+  --warn: #f0b84a; --warn-soft: #36290e; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+h1 { font-family: var(--font-display); font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 0.85rem; }
+nav { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+nav button { font: inherit; font-weight: 500; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted);
+  padding: 10px 14px; cursor: pointer; white-space: nowrap; }
+nav button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; font-weight: 500; color: var(--muted); min-width: 0; }
+input, select { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; min-width: 0; }
+.btn { font: inherit; font-weight: 600; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-fg); border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn.small { padding: 4px 10px; font-size: 0.8rem; }
+.btn.danger { background: transparent; color: var(--absent); border-color: var(--line); }
+.tablebox { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 0.78rem; font-weight: 600; }
+.pill.P { background: var(--present-soft); color: var(--present); }
+.pill.A { background: var(--absent-soft); color: var(--absent); }
+.pill.N { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.pill.W { background: var(--warn-soft); color: var(--warn); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { font: inherit; font-weight: 600; background: var(--bg); color: var(--muted); border: 0; padding: 5px 14px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on.P { background: var(--present-soft); color: var(--present); }
+.seg button.on.A { background: var(--absent-soft); color: var(--absent); }
+.stats { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.stat b { font-family: var(--font-display); font-size: 1.5rem; display: block; line-height: 1.1; }
+.stat span { font-size: 0.78rem; color: var(--muted); }
+.empty { color: var(--muted); padding: 20px 0; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.bar { height: 10px; border-radius: 99px; background: var(--absent-soft); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--present); }
+.big { font-family: var(--font-display); font-size: 2.4rem; line-height: 1; }
+#toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--bg);
+  padding: 8px 16px; border-radius: 6px; font-size: 0.85rem; max-width: 90vw; }
+.note { font-size: 0.8rem; color: var(--muted); }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+
+<div class="wrap">
+  <header>
+    <h1>Student Attendance Register</h1>
+    <div class="sub" id="status">Loading records…</div>
+  </header>
+  <nav role="tablist" id="tabs"></nav>
+  <main id="view"></main>
+</div>
+<div id="toast" hidden></div>
+
+<script>
+(function () {
+  const TABS = [["students", "Students"], ["mark", "Mark attendance"], ["daily", "Daily register"], ["report", "Student report"]];
+  const state = { tab: "students", students: [], att: {}, date: today(), reportId: "", classFilter: "", ready: false, mode: "local" };
+  let store = null, toastTimer = null;
+
+  function today() { return new Date().toLocaleDateString("en-CA"); }
+  function validDate(s) { return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s + "T00:00:00")); }
+  function h(tag, props, ...kids) {
+    const e = document.createElement(tag);
+    for (const k in (props || {})) {
+      if (k === "class") e.className = props[k];
+      else if (k.startsWith("on")) e.addEventListener(k.slice(2), props[k]);
+      else if (props[k] !== false && props[k] != null) e.setAttribute(k, props[k]);
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) e.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    return e;
+  }
+  function toast(msg) {
+    const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+  }
+  const attKey = (sid, d) => sid + "_" + d;
+  const sortStudents = (list) => list.slice().sort((a, b) => a.class_name.localeCompare(b.class_name) || a.roll_no.localeCompare(b.roll_no, undefined, { numeric: true }));
+  const pct = (p, t) => t ? p / t * 100 : 0;
+
+  /* ---------- storage: shared db when available, otherwise this browser only ---------- */
+  function localStore() {
+    const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || "{}"); } catch (e) { return {}; } };
+    const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+    return {
+      async load() { return { students: read("sa_students"), att: read("sa_att") }; },
+      async put(coll, id, data) { const k = coll === "students" ? "sa_students" : "sa_att"; const o = read(k); o[id] = data; write(k, o); },
+      async del(coll, id) { const k = coll === "students" ? "sa_students" : "sa_att"; const o = read(k); delete o[id]; write(k, o); },
+    };
+  }
+  function dbStore(db) {
+    return {
+      async load() {
+        const [s, a] = await Promise.all([db.collection("students").get(), db.collection("attendance").get()]);
+        const students = {}, att = {};
+        s.docs.forEach((d) => { students[d.id] = d.data(); });
+        a.docs.forEach((d) => { att[d.id] = d.data(); });
+        return { students, att };
+      },
+      put: (coll, id, data) => db.collection(coll).doc(id).set(data),
+      del: (coll, id) => db.collection(coll).doc(id).delete(),
+    };
+  }
+  function ingest(data) {
+    state.students = Object.entries(data.students).map(([id, v]) => ({ id, ...v }));
+    state.att = {};
+    for (const [id, v] of Object.entries(data.att)) state.att[id] = v.status;
+  }
+
+  /* ---------- actions (mirror the original menu) ---------- */
+  async function addStudent(roll, name, cls) {
+    roll = roll.trim(); name = name.trim(); cls = cls.trim();
+    if (!roll || !name || !cls) return toast("All fields are required.");
+    if (state.students.some((s) => s.roll_no.toLowerCase() === roll.toLowerCase())) return toast("Roll number " + roll + " already exists.");
+    const id = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const rec = { roll_no: roll, name, class_name: cls };
+    state.students.push({ id, ...rec }); render();
+    try { await store.put("students", id, rec); toast("Student added successfully."); }
+    catch (e) { state.students = state.students.filter((s) => s.id !== id); render(); toast("Could not add student. You may not have edit access."); }
+  }
+  async function removeStudent(s) {
+    const prevAtt = { ...state.att };
+    state.students = state.students.filter((x) => x.id !== s.id);
+    for (const k of Object.keys(state.att)) if (k.startsWith(s.id + "_")) delete state.att[k];
+    render();
+    try {
+      await store.del("students", s.id);
+      for (const k of Object.keys(prevAtt)) if (k.startsWith(s.id + "_")) await store.del("attendance", k);
+      toast("Removed " + s.name + " and their attendance.");
+    } catch (e) { toast("Could not remove student."); }
+  }
+  async function setStatus(s, status) {
+    if (!validDate(state.date)) return toast("Invalid date. Use YYYY-MM-DD.");
+    const k = attKey(s.id, state.date), prev = state.att[k];
+    state.att[k] = status; render();
+    try { await store.put("attendance", k, { student_id: s.id, date: state.date, status }); }
+    catch (e) { if (prev) state.att[k] = prev; else delete state.att[k]; render(); toast("Could not save attendance."); }
+  }
+  async function markAll(status) {
+    for (const s of sortStudents(state.students)) if (state.att[attKey(s.id, state.date)] !== status) await setStatus(s, status);
+    toast("Everyone marked " + status.toLowerCase() + " for " + state.date + ".");
+  }
+  async function addSamples() {
+    const demo = [["101", "Aarav Sharma", "Class 10-A"], ["102", "Diya Patel", "Class 10-A"], ["103", "Rohan Iyer", "Class 10-A"], ["201", "Meera Nair", "Class 10-B"], ["202", "Kabir Singh", "Class 10-B"]];
+    for (const d of demo) await addStudent(...d);
+  }
+
+  /* ---------- views ---------- */
+  function dateField(onchange) {
+    return h("label", {}, "Date",
+      h("input", { type: "date", id: "dateInput", value: state.date, onchange: (e) => { if (e.target.value) { state.date = e.target.value; onchange(); } } }));
+  }
+  function emptyStudents() {
+    return h("div", { class: "empty" }, "No students yet. Add one above to start taking attendance.",
+      h("button", { class: "btn ghost small", onclick: addSamples }, "Load 5 sample students"));
+  }
+  function classFilterField() {
+    const classes = [...new Set(state.students.map((s) => s.class_name))].sort();
+    if (classes.length < 2) return null;
+    const sel = h("select", { id: "classFilter", onchange: (e) => { state.classFilter = e.target.value; render(); } },
+      h("option", { value: "" }, "All classes"), classes.map((c) => h("option", { value: c, selected: c === state.classFilter }, c)));
+    return h("label", {}, "Class", sel);
+  }
+  const visible = () => sortStudents(state.students).filter((s) => !state.classFilter || s.class_name === state.classFilter);
+
+  function viewStudents() {
+    const roll = h("input", { id: "roll", placeholder: "e.g. 101", autocomplete: "off" });
+    const name = h("input", { id: "name", placeholder: "Full name", autocomplete: "off" });
+    const cls = h("input", { id: "cls", placeholder: "e.g. Class 10-A", autocomplete: "off" });
+    const form = h("form", { class: "row", onsubmit: async (e) => {
+      e.preventDefault(); await addStudent(roll.value, name.value, cls.value);
+      if (state.students.some((s) => s.roll_no === roll.value.trim())) { roll.value = ""; name.value = ""; roll.focus(); }
+    } },
+      h("label", {}, "Roll number", roll), h("label", {}, "Student name", name), h("label", {}, "Class / section", cls),
+      h("button", { class: "btn", type: "submit" }, "Add student"));
+    const list = sortStudents(state.students);
+    const table = list.length ? h("div", { class: "tablebox" }, h("table", {},
+      h("thead", {}, h("tr", {}, ["Roll no.", "Name", "Class", ""].map((t) => h("th", {}, t)))),
+      h("tbody", {}, list.map((s) => h("tr", {}, h("td", {}, s.roll_no), h("td", {}, s.name), h("td", {}, s.class_name),
+        h("td", {}, h("button", { class: "btn danger small", onclick: () => removeStudent(s), "aria-label": "Remove " + s.name }, "Remove"))))))) : emptyStudents();
+    return h("div", { class: "panel" }, h("div", { class: "stat" }, h("b", {}, list.length), h("span", {}, "students enrolled")), form, table);
+  }
+
+  function viewMark() {
+    const list = visible();
+    const head = h("div", { class: "row" }, dateField(render), classFilterField(),
+      h("button", { class: "btn ghost", onclick: () => markAll("Present") }, "Mark all present"));
+    if (!state.students.length) return h("div", { class: "panel" }, head, emptyStudents());
+    const table = h("div", { class: "tablebox" }, h("table", {},
+      h("thead", {}, h("tr", {}, ["Roll no.", "Name", "Class", "Attendance"].map((t) => h("th", {}, t)))),
+      h("tbody", {}, list.map((s) => {
+        const cur = state.att[attKey(s.id, state.date)];
+        const seg = h("div", { class: "seg", role: "group", "aria-label": "Attendance for " + s.name },
+          h("button", { class: "P" + (cur === "Present" ? " on" : ""), "aria-pressed": cur === "Present", onclick: () => setStatus(s, "Present") }, "P"),
+          h("button", { class: "A" + (cur === "Absent" ? " on" : ""), "aria-pressed": cur === "Absent", onclick: () => setStatus(s, "Absent") }, "A"));
+        return h("tr", {}, h("td", {}, s.roll_no), h("td", {}, s.name), h("td", {}, s.class_name), h("td", {}, seg));
+      }))));
+    return h("div", { class: "panel" }, head, h("div", { class: "note" }, "P = Present, A = Absent. Changing a mark on the same date updates it."), table);
+  }
+
+  function viewDaily() {
+    const list = visible();
+    let p = 0, a = 0, n = 0;
+    list.forEach((s) => { const v = state.att[attKey(s.id, state.date)]; if (v === "Present") p++; else if (v === "Absent") a++; else n++; });
+    const stats = h("div", { class: "stats" },
+      [["Present", p], ["Absent", a], ["Not marked", n]].map(([l, v]) => h("div", { class: "stat" }, h("b", {}, v), h("span", {}, l))));
+    const body = !state.students.length ? emptyStudents() : h("div", { class: "tablebox" }, h("table", {},
+      h("thead", {}, h("tr", {}, ["Roll no.", "Name", "Class", "Status"].map((t) => h("th", {}, t)))),
+      h("tbody", {}, list.map((s) => {
+        const v = state.att[attKey(s.id, state.date)];
+        return h("tr", {}, h("td", {}, s.roll_no), h("td", {}, s.name), h("td", {}, s.class_name),
+          h("td", {}, h("span", { class: "pill " + (v === "Present" ? "P" : v === "Absent" ? "A" : "N") }, v || "Not Marked")));
+      }))));
+    return h("div", { class: "panel" }, h("div", { class: "row" }, dateField(render), classFilterField()), stats, body);
+  }
+
+  function viewReport() {
+    const list = sortStudents(state.students);
+    if (!list.length) return h("div", { class: "panel" }, emptyStudents());
+    if (!list.some((s) => s.id === state.reportId)) state.reportId = list[0].id;
+    const s = list.find((x) => x.id === state.reportId);
+    const sel = h("select", { id: "reportStudent", onchange: (e) => { state.reportId = e.target.value; render(); } },
+      list.map((x) => h("option", { value: x.id, selected: x.id === s.id }, x.roll_no + " · " + x.name)));
+    const recs = Object.keys(state.att).filter((k) => k.startsWith(s.id + "_")).map((k) => [k.slice(s.id.length + 1), state.att[k]]).sort((x, y) => y[0].localeCompare(x[0]));
+    const total = recs.length, present = recs.filter((r) => r[1] === "Present").length, absent = total - present;
+    const ratio = pct(present, total);
+    const low = total > 0 && ratio < 75;
+    const stats = h("div", { class: "stats" },
+      [["Days marked", total], ["Present days", present], ["Absent days", absent]].map(([l, v]) => h("div", { class: "stat" }, h("b", {}, v), h("span", {}, l))));
+    const hist = recs.length ? h("div", { class: "tablebox" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Date"), h("th", {}, "Status"))),
+      h("tbody", {}, recs.slice(0, 60).map((r) => h("tr", {}, h("td", {}, r[0]), h("td", {}, h("span", { class: "pill " + (r[1] === "Present" ? "P" : "A") }, r[1])))))))
+      : h("div", { class: "note" }, "No attendance marked for this student yet.");
+    return h("div", { class: "panel" },
+      h("label", {}, "Student", sel),
+      h("div", {}, h("div", { style: "font-weight:600" }, s.name), h("div", { class: "note" }, "Roll " + s.roll_no + " · " + s.class_name)),
+      h("div", { class: "row", style: "align-items:center" }, h("div", { class: "big" }, ratio.toFixed(2) + "%"),
+        total ? h("span", { class: "pill " + (low ? "W" : "P") }, low ? "Below 75%" : "Meets 75%") : null),
+      h("div", { class: "bar", "aria-hidden": "true" }, h("i", { style: "width:" + ratio + "%" })),
+      stats, hist);
+  }
+
+  function render() {
+    const tabs = document.getElementById("tabs");
+    tabs.replaceChildren(...TABS.map(([id, label]) => h("button", { role: "tab", "aria-selected": state.tab === id, onclick: () => { state.tab = id; render(); } }, label)));
+    const views = { students: viewStudents, mark: viewMark, daily: viewDaily, report: viewReport };
+    const view = document.getElementById("view");
+    const focusId = document.activeElement && document.activeElement.id;
+    const selStart = document.activeElement && document.activeElement.selectionStart;
+    const typed = state.tab === "students" ? ["roll", "name", "cls"].map((i) => [i, (document.getElementById(i) || {}).value || ""]) : [];
+    view.replaceChildren(state.ready ? views[state.tab]() : h("div", { class: "panel note" }, "Loading records…"));
+    typed.forEach(([i, v]) => { const el = document.getElementById(i); if (el && v) el.value = v; });
+    if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus(); try { if (selStart != null) el.setSelectionRange(selStart, selStart); } catch (e) {} } }
+    document.getElementById("status").textContent = state.ready ? (state.mode === "db" ? "Saved online · shared with everyone who opens this page" : "Saved in this browser only") : "Loading records…";
+  }
+
+  render();
+  (async function boot() {
+    let timer = setTimeout(() => { if (!state.ready) { store = localStore(); state.mode = "local"; load(); } }, 10000);
+    async function load() {
+      try { ingest(await store.load()); } catch (e) { toast("Could not load saved records."); }
+      clearTimeout(timer); state.ready = true; render();
+    }
+    let db = null;
+    try { db = window.claude && (await window.claude.use("db")); } catch (e) { db = null; }
+    if (db) { store = dbStore(db); state.mode = "db"; } else { store = localStore(); state.mode = "local"; }
+    await load();
+  })();
+})();
+</script>
+
+</body></html>
